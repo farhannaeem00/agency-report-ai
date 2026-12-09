@@ -2,11 +2,11 @@
 
 > **AI-powered marketing reporting automation for agencies**
 
-AgencyReport AI automates the process of turning marketing campaign data into client-ready performance reports.
+AgencyReport AI is an n8n-based marketing-reporting automation prototype that turns campaign data from Google Sheets into calculated metrics, AI-assisted commentary, HTML reports, database records, and email notifications.
 
 Built with **n8n, Google Sheets, Google Gemini, Supabase, and Gmail**, the system reads campaign data, validates it, calculates key marketing metrics, compares reporting periods, generates AI-powered performance insights, creates a polished HTML report, stores the report history, and delivers the final report directly by email.
 
-The project demonstrates practical **AI + workflow automation engineering**, including data pipelines, business metric calculations, safe LLM integration, structured AI outputs, error handling, database storage, and automated report delivery — using a free tech stack.
+The project demonstrates practical **AI + workflow automation engineering**. It uses workflow code for deterministic metric calculations and an LLM for narrative insights. The main workflow is currently exported but inactive; it requires credential and recipient configuration and end-to-end testing before use. Service free tiers and costs vary.
 
 ---
 
@@ -61,11 +61,11 @@ The AI is provided with **real calculated metrics only** and is instructed to ge
 * 📈 **Marketing metric calculations** — calculates CTR, Conversion Rate, CPC, CPA, and ROAS with safe handling for division-by-zero edge cases
 * 🔁 **Period-over-period comparison** — compares current and previous reporting periods to identify performance trends
 * 🤖 **AI-generated insights** — uses Google Gemini to generate a performance summary, key wins, areas for attention, and recommendations based on real calculated metrics
-* 🛡️ **Data-grounded AI** — AI prompts contain structured performance data and explicitly instruct the model not to invent numbers or results
+* 🛡️ **Data-grounded AI** — prompts supply calculated metrics and ask the model not to invent figures; this is a prompt-level safeguard, not a guarantee of factual accuracy
 * 🎨 **HTML report generation** — creates a responsive, branded report with metric cards, performance trends, and AI-generated commentary
 * 🗄️ **Persistent report storage** — saves generated reports to Supabase for historical record-keeping
 * 📧 **Automated report delivery** — sends the finished HTML report directly to the client through Gmail
-* 🛡️ **Error handling** — includes retry logic for AI calls, `Continue On Fail` isolation, and a dedicated error-notification workflow
+* 🛡️ **Error handling** — includes AI request retries and a separate error-notification workflow; failed AI responses can produce a fallback insight summary
 * ⏰ **Flexible execution** — supports manual execution for testing and scheduled execution for recurring reporting
 
 ---
@@ -85,7 +85,7 @@ The AI is provided with **real calculated metrics only** and is instructed to ge
 
 The project is designed around free-tier and self-hosted tools.
 
-> **No paid infrastructure is required to build and demonstrate the project.**
+> The workflow can be explored with free-tier or self-hosted services, subject to each provider's current limits, terms, and usage charges.
 
 Actual production usage may depend on the free-tier limits and policies of individual services.
 
@@ -168,7 +168,7 @@ For a more detailed explanation, see:
 
 ## Step 1 — Read Campaign Data
 
-The workflow reads simulated marketing campaign data from Google Sheets.
+The workflow reads campaign records from the configured Google Sheet. The repository documentation describes the example data as simulated; the workflow does not connect to live Meta Ads or Google Ads APIs.
 
 The data represents campaign performance from platforms such as:
 
@@ -193,7 +193,7 @@ Each record can include:
 
 Before calculations begin, the workflow validates campaign records.
 
-Rows containing missing required fields or invalid numeric values are filtered out to prevent incorrect calculations and downstream workflow failures.
+Rows with missing required fields or invalid numeric values are filtered out. Monitor the source sheet because filtered rows are not automatically reported back as validation errors.
 
 ---
 
@@ -201,7 +201,7 @@ Rows containing missing required fields or invalid numeric values are filtered o
 
 The workflow prepares campaign data for reporting and comparison.
 
-Data is organized according to the reporting context, including the current and previous reporting periods, allowing performance trends to be calculated.
+Records are grouped by client, platform, and campaign, then sorted by reporting period. The latest record is treated as current and the immediately preceding record as previous; ensure each period has one correctly prepared record per campaign.
 
 ---
 
@@ -253,7 +253,7 @@ This helps identify whether performance has:
 * Declined
 * Remained stable
 
-Percentage changes are calculated where applicable.
+Percentage changes are calculated when a previous value exists and is non-zero. Otherwise, the comparison is unavailable and is shown as a dash rather than being reported as a 0% change.
 
 ---
 
@@ -584,7 +584,7 @@ The Gmail integration is responsible for delivering the generated HTML report.
 
 ---
 
-## 6. Import the Workflows
+## 6. Import and configure the workflows
 
 Import the following workflows into n8n:
 
@@ -594,7 +594,9 @@ n8n-workflows/
 └── agency-report-ai-error-handler.json
 ```
 
-After importing:
+After importing, configure the Google Sheets, Gemini, Supabase, and Gmail credentials. Replace the placeholder recipient values (`your-client@example.com` and `your-ops-email@example.com`) with approved addresses before enabling delivery.
+
+The main workflow export is inactive by default. It contains both a manual trigger and a weekly schedule trigger; enable the schedule only after the complete manual test succeeds.
 
 1. Configure all required credentials
 2. Connect the Google Sheet data source
@@ -607,7 +609,7 @@ After importing:
 
 # 🧪 Testing
 
-The workflow can be tested manually using the sample campaign data.
+The workflow can be tested manually using the configured Google Sheet. No sample-data CSV is currently included in the repository, so prepare your own test sheet with the documented columns.
 
 Recommended testing process:
 
@@ -734,6 +736,17 @@ Client Delivery
 ```
 
 This approach can help agencies spend less time on repetitive reporting tasks and more time on strategy, optimization, and client growth.
+
+---
+
+# ⚠️ Current implementation notes
+
+- The main workflow export is inactive by default and has not been verified against live credentials in this repository.
+- The weekly schedule trigger is present, but should remain disabled until manual end-to-end tests pass.
+- The workflow currently uses the latest and immediately previous record per client/platform/campaign; it does not aggregate multiple daily rows into a reporting period.
+- The AI output is advisory text and can be incomplete or inaccurate. Review generated recommendations before sending reports to clients.
+- Configure the client email recipient and the operations alert recipient in n8n after importing. Placeholder addresses are intentionally used in the export.
+- Review Supabase access policies and retention settings before storing client report content.
 
 ---
 
