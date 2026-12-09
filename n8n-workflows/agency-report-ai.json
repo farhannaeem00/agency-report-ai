@@ -111,6 +111,34 @@
                 "type": "number",
                 "operation": "gte"
               }
+            },
+            {
+              "id": "agencyreport-campaign_name",
+              "leftValue": "={{ $json.campaign_name }}",
+              "rightValue": "",
+              "operator": {
+                "type": "string",
+                "operation": "notEmpty",
+                "singleValue": true
+              }
+            },
+            {
+              "id": "agencyreport-conversions",
+              "leftValue": "={{ $json.conversions }}",
+              "rightValue": 0,
+              "operator": {
+                "type": "number",
+                "operation": "gte"
+              }
+            },
+            {
+              "id": "agencyreport-revenue",
+              "leftValue": "={{ $json.revenue }}",
+              "rightValue": 0,
+              "operator": {
+                "type": "number",
+                "operation": "gte"
+              }
             }
           ],
           "combinator": "and"
@@ -142,7 +170,7 @@
     },
     {
       "parameters": {
-        "jsCode": "function safeDiv(numerator, denominator) {\n  if (!denominator || denominator === 0) return 0;\n  return numerator / denominator;\n}\n\nfunction calcMetrics(period) {\n  return {\n    ctr: safeDiv(period.clicks, period.impressions) * 100,\n    conversion_rate: safeDiv(period.conversions, period.clicks) * 100,\n    cpc: safeDiv(period.spend, period.clicks),\n    cpa: safeDiv(period.spend, period.conversions),\n    roas: safeDiv(period.revenue, period.spend)\n  };\n}\n\nfunction pctChange(current, previous) {\n  if (!previous || previous === 0) return 0;\n  return ((current - previous) / previous) * 100;\n}\n\nconst items = $input.all();\nconst results = [];\n\nfor (const item of items) {\n  const data = item.json;\n  const current = data.current;\n  const previous = data.previous;\n\n  const currentMetrics = calcMetrics(current);\n  const previousMetrics = previous ? calcMetrics(previous) : null;\n\n  const comparison = previousMetrics ? {\n    ctr_change: pctChange(currentMetrics.ctr, previousMetrics.ctr),\n    conversion_rate_change: pctChange(currentMetrics.conversion_rate, previousMetrics.conversion_rate),\n    cpc_change: pctChange(currentMetrics.cpc, previousMetrics.cpc),\n    cpa_change: pctChange(currentMetrics.cpa, previousMetrics.cpa),\n    roas_change: pctChange(currentMetrics.roas, previousMetrics.roas)\n  } : null;\n\n  results.push({\n    json: {\n      client_name: data.client_name,\n      platform: data.platform,\n      campaign_name: data.campaign_name,\n      current,\n      previous,\n      current_metrics: currentMetrics,\n      previous_metrics: previousMetrics,\n      comparison\n    }\n  });\n}\n\nreturn results;"
+        "jsCode": "function safeDiv(numerator, denominator) {\n  if (!denominator || denominator === 0) return 0;\n  return numerator / denominator;\n}\n\nfunction calcMetrics(period) {\n  return {\n    ctr: safeDiv(period.clicks, period.impressions) * 100,\n    conversion_rate: safeDiv(period.conversions, period.clicks) * 100,\n    cpc: safeDiv(period.spend, period.clicks),\n    cpa: safeDiv(period.spend, period.conversions),\n    roas: safeDiv(period.revenue, period.spend)\n  };\n}\n\nfunction pctChange(current, previous) {\n  if (previous === null || previous === undefined || previous === 0) return null;\n  return ((current - previous) / previous) * 100;\n}\n\nconst items = $input.all();\nconst results = [];\n\nfor (const item of items) {\n  const data = item.json;\n  const current = data.current;\n  const previous = data.previous;\n\n  const currentMetrics = calcMetrics(current);\n  const previousMetrics = previous ? calcMetrics(previous) : null;\n\n  const comparison = previousMetrics ? {\n    ctr_change: pctChange(currentMetrics.ctr, previousMetrics.ctr),\n    conversion_rate_change: pctChange(currentMetrics.conversion_rate, previousMetrics.conversion_rate),\n    cpc_change: pctChange(currentMetrics.cpc, previousMetrics.cpc),\n    cpa_change: pctChange(currentMetrics.cpa, previousMetrics.cpa),\n    roas_change: pctChange(currentMetrics.roas, previousMetrics.roas)\n  } : null;\n\n  results.push({\n    json: {\n      client_name: data.client_name,\n      platform: data.platform,\n      campaign_name: data.campaign_name,\n      current,\n      previous,\n      current_metrics: currentMetrics,\n      previous_metrics: previousMetrics,\n      comparison\n    }\n  });\n}\n\nreturn results;"
       },
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
