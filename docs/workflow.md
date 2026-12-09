@@ -41,11 +41,9 @@ Parse AI Response
    ↓
 Generate HTML Report
    ↓
-   ├───────────────┐
-   ▼               ▼
-Preview File    Store Report
-                    ↓
-                Send Email
+Store Report in Supabase
+   ↓
+Send Email
 ```
 
 The main workflow supports both manual and scheduled execution.
@@ -247,10 +245,12 @@ Run Once for All Items
 After validation, campaign records are grouped using:
 
 ```text
-client_name + platform
+client_name + platform + campaign_name
 ```
 
-Each group represents a reporting context for a specific client and platform.
+Each group represents a reporting context for a specific client, platform, and campaign.
+
+The records inside each group are sorted lexicographically by the `reporting_period` field. Use a consistent sortable format such as `YYYY-MM`, and keep one row per campaign per reporting period. The current workflow selects the latest two rows; it does not aggregate multiple rows for the same period.
 
 The records inside each group are sorted by:
 
@@ -414,7 +414,7 @@ Current Period
 Previous Period
 ```
 
-Where applicable, percentage changes are calculated.
+Where applicable, percentage changes are calculated. If the previous value is missing or zero, the comparison is marked unavailable (`null`) and the report displays a dash rather than a misleading 0%.
 
 Example:
 
@@ -540,7 +540,7 @@ Google Gemini API
 
 ### Model
 
-`gemini-3.6-flash`
+The exported HTTP request uses a Gemini model identifier in its URL. Confirm that this model identifier is currently available to your Google AI Studio API key; update the endpoint if necessary before activation.
 
 ### Authentication
 
@@ -586,10 +586,7 @@ Retry 2
 Retry 3
 ```
 
-The workflow is configured for:
-
-* Up to 3 retry attempts
-* 2-second delay between attempts
+The workflow has retry enabled. Confirm the retry count and delay in the imported n8n node settings before relying on them.
 
 This helps handle temporary failures such as:
 
